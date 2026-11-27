@@ -7,7 +7,26 @@ import edge_tts
 W, H, FPS = 720, 1280, 15
 OUT = Path("output"); FR = OUT / "frames"; AUD = OUT / "audio"
 VOICES = {"husband": "en-IN-PrabhatNeural", "wife": "en-IN-NeerjaNeural"}
-MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+
+
+def pick_model():
+    r = requests.get("https://generativelanguage.googleapis.com/v1beta/models",
+                     params={"key": os.environ["GEMINI_API_KEY"], "pageSize": 200}, timeout=60)
+    r.raise_for_status()
+    names = [m["name"].split("/")[-1] for m in r.json().get("models", [])
+             if "generateContent" in m.get("supportedGenerationMethods", [])]
+    print("Models available to your key:", names)
+    bad = ("lite", "image", "tts", "live", "audio", "exp", "thinking", "robotics", "embedding")
+    flash = sorted(n for n in names if "flash" in n and not any(b in n for b in bad))
+    if "gemini-flash-latest" in names:
+        return "gemini-flash-latest"
+    if flash:
+        return flash[-1]
+    return names[0]
+
+
+MODEL = os.getenv("GEMINI_MODEL") or pick_model()
+print("Using model:", MODEL)
 FONT_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 
